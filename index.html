@@ -1103,6 +1103,8 @@
         <img src="${card.image || ''}" alt="" onerror="this.style.display='none'">
         <div class="sort-info"><h4>${card.title}</h4><p>${card.description || ''}</p></div>
         <div class="sort-item-btns">
+          <button class="move-btn" onclick="moveCardUp(${i})" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button class="move-btn" onclick="moveCardDown(${i})" title="Descer" ${i === CARDS.length - 1 ? 'disabled' : ''}>↓</button>
           <button class="edit-btn" onclick="editCard(${i})" title="Editar">✏️</button>
           <button class="del-btn" onclick="deleteCardFromManage(event, ${i})" title="Excluir">🗑️</button>
         </div>
@@ -1112,7 +1114,7 @@
 
   // ===== DRAG GRID =====
   let draggedCardIndex = null;
-  function onCardDragStart(e, i) { draggedCardIndex = i; e.target.classList.add("dragging"); }
+  function onCardDragStart(e, i) { draggedCardIndex = i; wasCardDragged = true; e.target.classList.add("dragging"); }
   function onCardDragOver(e, i) { e.preventDefault(); if (i !== draggedCardIndex) e.currentTarget.classList.add("drag-over"); }
   function onCardDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
   async function onCardDrop(e, i) {
@@ -1120,14 +1122,17 @@
     if (draggedCardIndex === null || draggedCardIndex === i) return;
     const dragged = CARDS[draggedCardIndex];
     CARDS.splice(draggedCardIndex, 1); CARDS.splice(i, 0, dragged);
-    renderCards();
+    draggedCardIndex = null;
+    renderCards(); renderManageList(); renderSortList();
     const _r = await apiUpdateOrder(CARDS.map(c => c.id));
     if (_r.error) console.error("Erro ao salvar ordem:", _r.error);
+    toast("✅ Ordem salva!");
   }
   function onCardDragEnd(e) {
     e.target.classList.remove("dragging");
     document.querySelectorAll("#cardsGrid .card").forEach(c => c.classList.remove("drag-over"));
-    draggedCardIndex = null;
+    // Keep wasCardDragged=true so the click event after drag is ignored
+    setTimeout(() => { draggedCardIndex = null; }, 50);
   }
 
   // ===== SAVE / EDIT CARD =====
@@ -1193,8 +1198,28 @@
     toast("🗑️ Card excluído.");
   }
 
+  // ===== MOVE CARD UP/DOWN =====
+  async function moveCardUp(i) {
+    if (i <= 0) return;
+    [CARDS[i-1], CARDS[i]] = [CARDS[i], CARDS[i-1]];
+    renderCards(); renderManageList(); renderSortList();
+    const _r = await apiUpdateOrder(CARDS.map(c => c.id));
+    if (_r.error) { toast("❌ Erro ao reordenar"); return; }
+    toast("✅ Card movido para cima");
+  }
+  async function moveCardDown(i) {
+    if (i >= CARDS.length - 1) return;
+    [CARDS[i+1], CARDS[i]] = [CARDS[i], CARDS[i+1]];
+    renderCards(); renderManageList(); renderSortList();
+    const _r = await apiUpdateOrder(CARDS.map(c => c.id));
+    if (_r.error) { toast("❌ Erro ao reordenar"); return; }
+    toast("✅ Card movido para baixo");
+  }
+
   // ===== RUN =====
+  let wasCardDragged = false;
   function runCard(index) {
+    if (wasCardDragged) { wasCardDragged = false; return; }
     const card = CARDS[index]; if (!card) return;
     document.getElementById("runnerTitle").textContent = card.title;
     document.getElementById("runnerFrame").srcdoc = card.html;
@@ -1214,6 +1239,10 @@
         <span class="sort-handle">⠿</span>
         <img src="${card.image || ''}" alt="" onerror="this.style.display='none'">
         <div class="sort-info"><h4>${card.title}</h4><p>${card.description || ''}</p></div>
+        <div class="sort-item-btns">
+          <button class="move-btn" onclick="moveCardUp(${i})" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button class="move-btn" onclick="moveCardDown(${i})" title="Descer" ${i === CARDS.length - 1 ? 'disabled' : ''}>↓</button>
+        </div>
       </li>
     `).join("");
   }
@@ -1221,23 +1250,27 @@
   function onSortDragStart(e, i) { sortDragIdx = i; e.target.classList.add("dragging"); }
   function onSortDragOver(e, i) { e.preventDefault(); if (i !== sortDragIdx) e.currentTarget.classList.add("drag-over"); }
   function onSortDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
-  function onSortDrop(e, i) {
+  async function onSortDrop(e, i) {
     e.preventDefault(); e.currentTarget.classList.remove("drag-over");
     if (sortDragIdx === null || sortDragIdx === i) return;
-    const items = Array.from(document.querySelectorAll("#sortList .sort-item"));
-    const draggedItem = items[sortDragIdx]; const targetItem = items[i];
-    const parent = draggedItem.parentNode;
-    if (sortDragIdx < i) parent.insertBefore(draggedItem, targetItem.nextSibling);
-    else parent.insertBefore(draggedItem, targetItem);
+    // Immediately update CARDS array (reliable — no stale indices)
+    const dragged = CARDS[sortDragIdx];
+    CARDS.splice(sortDragIdx, 1);
+    CARDS.splice(i, 0, dragged);
+    sortDragIdx = null;
+    // Re-render everything with correct order
+    renderCards(); renderManageList(); renderSortList();
+    // Save to backend
+    const _r = await apiUpdateOrder(CARDS.map(c => c.id));
+    if (_r.error) { toast("❌ Erro ao salvar ordem"); console.error(_r.error); return; }
+    toast("✅ Ordem salva!");
   }
   function onSortDragEnd(e) { e.target.classList.remove("dragging"); document.querySelectorAll("#sortList .sort-item").forEach(c => c.classList.remove("drag-over")); sortDragIdx = null; }
   async function saveOrder() {
-    const items = Array.from(document.querySelectorAll("#sortList .sort-item"));
-    const newOrder = items.map(el => parseInt(el.dataset.idx));
-    CARDS = newOrder.map(i => CARDS[i]);
+    // CARDS is already updated by onSortDrop — this is just a manual save button fallback
     const result = await apiUpdateOrder(CARDS.map(c => c.id));
     if (result.error) { toast("❌ Erro ao salvar ordem: " + result.error); return; }
-    renderCards(); renderManageList();
+    renderCards(); renderManageList(); renderSortList();
     toast("✅ Ordem salva!");
   }
 

@@ -1525,10 +1525,16 @@
 
   // ===== BUILD BANNER IFRAME SRCDOC (with reset to avoid scrollbars) =====
   function buildBannerSrcdoc(html) {
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    var openScript = '<' + 'script>';
+    var closeScript = '<' + '/script>';
+    var clickHandler = "document.addEventListener('click', function(e) { var a = e.target.closest('a'); if (a && a.href) { e.preventDefault(); e.stopPropagation(); window.open(a.href, '_blank'); return false; } }, true);";
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; display: flex; align-items: center; justify-content: center; }
-    </style></head><body>${html}</body></html>`;
+      a { pointer-events: auto; }
+    </style>
+    ${openScript}${clickHandler}${closeScript}
+    </head><body>${html}</body></html>`;
   }
 
   // ===== TRACK BANNER CLICK =====
@@ -1550,7 +1556,7 @@
     const textOverlay = b.text ? `<div class="site-banner-text">${b.text}</div>` : '';
     if (b.type === "html") {
       const cleanSrcdoc = buildBannerSrcdoc(b.content).replace(/"/g, '&quot;');
-      contentEl.innerHTML = `${promoBadge}<div class="banner-html-content"><iframe srcdoc="${cleanSrcdoc}" sandbox="allow-scripts allow-same-origin"></iframe></div>`;
+      contentEl.innerHTML = `${promoBadge}<div class="banner-html-content"><iframe srcdoc="${cleanSrcdoc}" sandbox="allow-scripts allow-same-origin allow-top-navigation allow-popups allow-popups-to-escape-sandbox"></iframe></div>`;
     } else if (b.type === "image") {
       if (b.link_url) {
         contentEl.innerHTML = `${promoBadge}<a href="${b.link_url}" target="_blank" onclick="trackBannerClick('${b.id}')">${textOverlay}<img src="${b.content}" alt="${b.title}"></a>`;

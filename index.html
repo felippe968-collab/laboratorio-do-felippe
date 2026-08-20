@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Felippe's Lab</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --font-family: 'Segoe UI', Arial, sans-serif;
+    --accent: #e94560;
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --text: #eee;
+    --muted: #aaa;
+    --border: #234;
+  }
+  body { font-family: var(--font-family); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .header { position: relative; text-align: center; padding: 48px 20px 40px; }
+  .header h1 { font-size: 2.8rem; color: #fff; letter-spacing: 1px; margin-bottom: 8px; }
+  .header .subtitle { font-size: 1.2rem; color: var(--muted); margin-bottom: 20px; display: none; }
+  .header .subtitle.show { display: block; }
+  .header .lab-icon { width: 200px; height: 200px; border-radius: 50%; object-fit: cover; box-shadow: 0 4px 20px rgba(0,0,0,0.4); border: 3px solid var(--accent); display: block; margin: 0 auto 16px; }
+
+  .top-icons { position: fixed; top: 18px; right: 18px; display: flex; gap: 10px; z-index: 100; }
+  .icon-btn { width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 2px 10px rgba(0,0,0,0.4); }
+  .icon-btn:hover { transform: scale(1.1); }
+  .icon-btn.admin { background: var(--accent); }
+  .icon-btn.search { background: #0f3460; border: 1px solid var(--border); }
+
+  .admin-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 200; justify-content: center; align-items: center; }
+  .admin-overlay.active { display: flex; }
+  .admin-panel { background: var(--card-bg); border-radius: 16px; padding: 32px; width: 92%; max-width: 640px; max-height: 88vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.6); }
+  .admin-panel h2 { color: var(--accent); margin-bottom: 8px; font-size: 1.6rem; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 2px solid var(--border); flex-wrap: wrap; }
+  .tab-btn { background: none; border: none; color: var(--muted); padding: 10px 14px; cursor: pointer; font-size: 0.95rem; font-weight: 600; border-bottom: 3px solid transparent; transition: color 0.2s, border-color 0.2s; }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .admin-panel label { display: block; margin: 14px 0 6px; font-weight: 600; color: var(--muted); font-size: 0.9rem; }
+  .admin-panel input[type="text"], .admin-panel input[type="url"], .admin-panel input[type="password"], .admin-panel select, .admin-panel textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f3460; color: var(--text); font-size: 0.95rem; }
+  .admin-panel textarea { min-height: 160px; font-family: 'Courier New', monospace; resize: vertical; }
+  .admin-panel input:focus, .admin-panel select:focus, .admin-panel textarea:focus { outline: none; border-color: var(--accent); }
+  .admin-panel select { cursor: pointer; appearance: auto; }
+  .hint { font-size: 0.8rem; color: #677; margin-top: 4px; }
+
+  .admin-actions { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+  .btn-primary { background: var(--accent); color: #fff; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 600; transition: opacity 0.2s; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary { background: #334; color: var(--text); border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; transition: background 0.2s; }
+  .btn-secondary:hover { background: #445; }
+  .btn-cancel-edit { background: transparent; color: #4ea8de; border: 1px solid #4ea8de; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+  .btn-cancel-edit:hover { background: #4ea8de; color: #fff; }
+
+  .file-upload-area { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .file-upload-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 8px; border: 2px dashed var(--border); background: #0f3460; color: var(--muted); cursor: pointer; font-size: 0.9rem; transition: border-color 0.2s, color 0.2s; }
+  .file-upload-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .file-upload-btn input[type="file"] { display: none; }
+  .upload-preview { max-width: 100px; max-height: 100px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+  .upload-clear { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 1.2rem; padding: 4px; }
+  .url-or-label { font-size: 0.82rem; color: #567; margin: 6px 0; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px; padding: 20px 40px 60px; max-width: 1200px; margin: 0 auto; }
+  .card { background: var(--card-bg); border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform 0.25s, box-shadow 0.25s; border: 1px solid var(--border); }
+  .card:hover { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(233,69,96,0.3); }
+  .card img { width: 100%; height: 180px; object-fit: cover; }
+  .card-body { padding: 16px; }
+  .card-body h3 { font-size: 1.1rem; color: #fff; margin-bottom: 6px; }
+  .card-body p { font-size: 0.85rem; color: var(--muted); }
+  .card.hidden { display: none; }
+  .card.dragging { opacity: 0.4; }
+  .card.drag-over { border-color: var(--accent); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: #667; }
+
+  .search-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; background: var(--card-bg); z-index: 150; padding: 14px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-bottom: 1px solid var(--border); align-items: center; gap: 12px; justify-content: center; }
+  .search-overlay.active { display: flex; }
+  .search-overlay input { width: 100%; max-width: 500px; padding: 12px 18px; border-radius: 30px; border: 1px solid var(--border); background: #0f3460; color: var(--text); font-size: 1rem; }
+  .search-overlay input:focus { outline: none; border-color: var(--accent); }
+  .search-overlay input::placeholder { color: #677; }
+  .search-close { background: var(--accent); color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; flex-shrink: 0; }
+
+  .runner-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #0f0f1e; z-index: 300; flex-direction: column; }
+  .runner-overlay.active { display: flex; }
+  .runner-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: var(--card-bg); border-bottom: 1px solid var(--border); }
+  .runner-header h2 { color: #fff; font-size: 1.3rem; }
+  .runner-close { background: var(--accent); color: #fff; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+  .runner-iframe { flex: 1; width: 100%; border: none; background: #fff; }
+
+  .pw-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 250; justify-content: center; align-items: center; }
+  .pw-overlay.active { display: flex; }
+  .pw-box { background: var(--card-bg); border-radius: 16px; padding: 32px; width: 90%; max-width: 360px; text-align: center; }
+  .pw-box h2 { color: var(--accent); margin-bottom: 16px; }
+  .pw-box input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f3460; color: var(--text); font-size: 1rem; text-align: center; }
+  .pw-box input:focus { outline: none; border-color: var(--accent); }
+  .pw-box .pw-actions { margin-top: 16px; display: flex; gap: 12px; justify-content: center; }
+  .pw-error { color: var(--accent); margin-top: 10px; font-size: 0.9rem; display: none; }
+  .pw-error.show { display: block; }
+
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 12px 28px; border-radius: 10px; font-size: 0.95rem; font-weight: 600; z-index: 400; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+  .sort-list { list-style: none; padding: 0; }
+  .sort-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 8px; background: #0f3460; border-radius: 10px; border: 1px solid var(--border); cursor: grab; transition: border-color 0.2s, box-shadow 0.2s; }
+  .sort-item.dragging { opacity: 0.5; cursor: grabbing; }
+  .sort-item.drag-over { border-color: var(--accent); box-shadow: 0 0 12px rgba(233,69,96,0.3); }
+  .sort-item img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .sort-item .sort-info { flex: 1; }
+  .sort-item .sort-info h4 { color: #fff; font-size: 0.95rem; }
+  .sort-item .sort-info p { color: var(--muted); font-size: 0.8rem; }
+  .sort-handle { font-size: 1.3rem; color: #567; cursor: grab; }
+  .sort-empty { color: #567; text-align: center; padding: 30px; font-size: 0.95rem; }
+  .sort-item-btns { display: flex; gap: 6px; }
+  .sort-item-btns button { background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 4px 6px; border-radius: 6px; transition: background 0.15s; }
+  .sort-item-btns .edit-btn { color: #4ea8de; }
+  .sort-item-btns .edit-btn:hover { background: #4ea8de33; }
+  .sort-item-btns .del-btn { color: var(--accent); }
+  .sort-item-btns .del-btn:hover { background: #e9456033; }
+
+  .edit-mode-banner { display: none; background: #4ea8de22; border: 1px solid #4ea8de; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: #4ea8de; font-size: 0.9rem; }
+  .edit-mode-banner.show { display: block; }
+
+  .loading { text-align: center; padding: 60px 20px; color: #667; }
+  .loading .spinner { display: inline-block; width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .upload-status { font-size: 0.85rem; color: #4ea8de; margin-top: 4px; display: none; }
+  .upload-status.show { display: block; }
+
+  /* ===== ADS TOGGLE SWITCH ===== */
+  .ads-toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #0f3460; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .ads-toggle-row .ads-toggle-label { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+  .ads-toggle-row .ads-toggle-label small { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .toggle-switch { position: relative; width: 56px; height: 30px; flex-shrink: 0; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #334; border-radius: 30px; transition: 0.3s; }
+  .toggle-slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 4px; bottom: 4px; background: #fff; border-radius: 50%; transition: 0.3s; }
+  .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+  .toggle-switch input:checked + .toggle-slider:before { transform: translateX(26px); }
+
+  /* ===== ADS LIST ===== */
+  .ad-list-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 8px; background: #0f3460; border-radius: 10px; border: 1px solid var(--border); }
+  .ad-list-item .ad-thumb { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #234; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+  .ad-list-item .ad-info { flex: 1; }
+  .ad-list-item .ad-info h4 { color: #fff; font-size: 0.95rem; }
+  .ad-list-item .ad-info p { color: var(--muted); font-size: 0.8rem; }
+  .ad-type-badge { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: 600; text-transform: uppercase; }
+  .ad-type-badge.image { background: #4ea8de22; color: #4ea8de; }
+  .ad-type-badge.link { background: #22c55e22; color: #22c55e; }
+  .ad-type-badge.html { background: #e9456022; color: var(--accent); }
+
+  /* ===== AD POPUP ===== */
+  .ad-popup-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 500; justify-content: center; align-items: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: rgba(0,0,0,0.6); }
+  .ad-popup-overlay.active { display: flex; }
+  .ad-popup-container { position: relative; max-width: 90%; max-height: 85vh; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); animation: adPopupIn 0.4s ease; }
+  @keyframes adPopupIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .ad-popup-container img { max-width: 100%; max-height: 85vh; display: block; border-radius: 16px; }
+  .ad-popup-container .ad-popup-html { max-width: 500px; max-height: 85vh; overflow: auto; background: #fff; border-radius: 16px; padding: 24px; }
+  .ad-popup-container a.ad-popup-link { display: block; text-decoration: none; }
+  .ad-popup-container a.ad-popup-link img { transition: transform 0.2s; }
+  .ad-popup-container a.ad-popup-link:hover img { transform: scale(1.02); }
+  .ad-popup-close { position: absolute; top: -14px; right: -14px; width: 42px; height: 42px; border-radius: 50%; background: var(--accent); color: #fff; border: 3px solid var(--bg); cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; z-index: 510; opacity: 0; pointer-events: none; transition: opacity 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .ad-popup-close.show { opacity: 1; pointer-events: auto; }
+  .ad-popup-close:hover { transform: scale(1.1); }
+  .ad-popup-timer { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; z-index: 510; pointer-events: none; }
+  .ad-popup-timer.hide { display: none; }
+
+  .ad-create-form { background: #0f3460; border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .ad-create-form .form-section { display: none; }
+  .ad-create-form .form-section.show { display: block; }
+
+  /* ===== FIXED BANNER ===== */
+  .site-banner { max-width: 1200px; margin: 0 auto 20px; padding: 0 40px; }
+  .site-banner-inner { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; min-height: 200px; max-height: 210px; display: block; position: relative; box-sizing: border-box; }
+  .site-banner-inner #siteBannerContent { width: 100%; height: 100%; display: block; }
+  .site-banner-inner img { max-width: 100%; max-height: 210px; object-fit: contain; display: block; margin: 0 auto; }
+  .site-banner-inner .banner-html-content { width: 100%; height: 100%; display: block; padding: 0; margin: 0; overflow: visible; }
+  .site-banner-inner .banner-html-content iframe { width: 100% !important; height: 100px !important; min-height: 200px; max-height: 210px; border: none; display: block; }
+  .site-banner-inner a { display: block; width: 100%; text-decoration: none; }
+  .site-banner-inner a img { max-width: 100%; max-height: 210px; object-fit: contain; display: block; margin: 0 auto; }
+  .site-banner-label { position: absolute; top: 4px; right: 8px; font-size: 0.65rem; color: #456; text-transform: uppercase; letter-spacing: 1px; pointer-events: none; z-index: 10; }
+
+  /* ===== BANNER INFO BUTTON + MODAL ===== */
+  .banner-info-btn { position: absolute; top: 6px; left: 8px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20; transition: background 0.2s; backdrop-filter: blur(4px); }
+  .banner-info-btn:hover { background: rgba(255,255,255,0.3); }
+  .banner-info-modal { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); z-index: 9999; align-items: center; justify-content: center; padding: 20px; }
+  .banner-info-modal.show { display: flex; }
+  .banner-info-modal-content { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 28px; position: relative; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+  .banner-info-modal-content h3 { color: var(--accent); font-size: 1.3rem; margin-bottom: 16px; }
+  .banner-info-modal-content .info-section { margin-bottom: 16px; }
+  .banner-info-modal-content .info-section h4 { color: #fff; font-size: 0.95rem; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .banner-info-modal-content .info-section p { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+  .banner-info-modal-content .info-section code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; color: #ffcc00; }
+  .banner-info-modal-content .info-template { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 8px; font-family: monospace; font-size: 0.75rem; color: #8ec; white-space: pre-wrap; overflow-x: auto; }
+  .banner-info-modal-close { position: absolute; top: 12px; right: 14px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .banner-info-modal-close:hover { background: rgba(255,255,255,0.2); }
+  .site-banner-text { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.7)); color: #fff; padding: 8px 16px; font-size: 0.85rem; font-weight: 600; pointer-events: none; z-index: 5; }
+  .site-banner-promo { position: absolute; top: 6px; left: 8px; background: var(--accent); color: #fff; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 3px 8px; border-radius: 4px; z-index: 10; }
+  .banner-clicks { font-size: 0.75rem; color: #4ea8de; background: #4ea8de22; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+  .site-banner-inner video { width: 100% !important; max-height: 210px; object-fit: contain; display: block; margin: 0 auto; }
+  .site-banner-inner .banner-video-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .site-banner-inner .banner-video-wrap iframe { width: 100% !important; height: 210px !important; border: none; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <img class="lab-icon" id="pageLogo" src="" alt="" style="display:none;">
+    <h1 id="pageTitle">Felippe's Lab</h1>
+    <p class="subtitle" id="pageSubtitle"></p>
+  </div>
+
+  <div class="top-icons">
+    <button class="icon-btn search" onclick="toggleSearch()" title="Buscar">🔍</button>
+    <button class="icon-btn admin" onclick="openPasswordModal()" title="Painel Admin">⚙️</button>
+  </div>
+
+  <div class="search-overlay" id="searchOverlay">
+    <input type="text" id="searchInput" placeholder="Buscar ferramenta..." oninput="filterCards()">
+    <button class="search-close" onclick="toggleSearch()">✖</button>
+  </div>
+
+  <!-- FIXED BANNER (between subtitle and cards) -->
+  <div class="site-banner" id="siteBanner" style="display:none;">
+    <div class="site-banner-inner" id="siteBannerInner">
+      <span class="site-banner-label">Publicidade</span>
+      <div id="siteBannerContent"></div>
+    </div>
+  </div>
+
+  <div class="cards-grid" id="cardsGrid">
+    <div class="loading"><div class="spinner"></div><p style="margin-top:12px;">Carregando...</p></div>
+  </div>
+
+  <!-- AD POPUP -->
+  <div class="ad-popup-overlay" id="adPopupOverlay">
+    <div class="ad-popup-container" id="adPopupContainer">
+      <button class="ad-popup-close" id="adPopupClose" onclick="closeAdPopup()">✖</button>
+      <div class="ad-popup-timer" id="adPopupTimer">Aguarde 5s...</div>
+      <div id="adPopupContent"></div>
+    </div>
+  </div>
+
+  <!-- PASSWORD MODAL -->
+  <div class="pw-overlay" id="pwOverlay">
+    <div class="pw-box">
+      <h2>🔒 Acesso Admin</h2>
+      <input type="password" id="adminPassword" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')checkPassword()">
+      <div class="pw-error" id="pwError">❌ Senha incorreta!</div>
+      <div class="pw-actions">
+        <button class="btn-primary" onclick="checkPassword()">Entrar</button>
+        <button class="btn-secondary" onclick="closePasswordModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div class="admin-overlay" id="adminOverlay">
+    <div class="admin-panel">
+      <h2>⚙️ Painel de Administração</h2>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(event,'cards')">Cards</button>
+        <button class="tab-btn" onclick="switchTab(event,'manage')">Gerenciar</button>
+        <button class="tab-btn" onclick="switchTab(event,'order')">Ordem</button>
+        <button class="tab-btn" onclick="switchTab(event,'appearance')">Aparência</button>
+        <button class="tab-btn" onclick="switchTab(event,'ads')">Anúncios</button>
+        <button class="tab-btn" onclick="switchTab(event,'banners')">Banners</button>
+        <button class="tab-btn" onclick="switchTab(event,'security')">Segurança</button>
+      </div>
+
+      <!-- TAB: CARDS -->
+      <div class="tab-content active" id="tab-cards">
+        <div class="edit-mode-banner" id="editBanner">✏️ Modo de edição: altere os campos e clique em Salvar Alterações.</div>
+        <label for="cardTitle">Título do Card</label>
+        <input type="text" id="cardTitle" placeholder="Ex: PDF para Word">
+        <label for="cardDesc">Descrição (opcional)</label>
+        <input type="text" id="cardDesc" placeholder="Ex: Faça upload de um PDF e baixe em Word">
+        <label>Imagem do Card</label>
+        <p class="hint" style="margin-bottom:10px; line-height:1.5;">
+          📐 Tamanho ideal: <strong>500x400px</strong> (paisagem)<br>
+          📦 Máximo: <strong>~500KB</strong> (imagens maiores serão rejeitadas)<br>
+          🖼️ Formatos: <strong>JPG, PNG, WebP</strong><br>
+          🔗 Imagem maior? Hospede em outro site e cole o link abaixo
+        </p>
+        <div class="file-upload-area">
+          <label class="file-upload-btn">📁 Enviar imagem<input type="file" accept="image/*" onchange="handleCardImageUpload(this)"></label>
+          <img class="upload-preview" id="cardImgPreview" style="display:none;">
+          <button class="upload-clear" id="cardImgClear" onclick="clearCardImage()" style="display:none;">✖</button>
+        </div>
+        <p class="url-or-label">Ou cole uma URL:</p>
+        <input type="url" id="cardImage" placeholder="https://... (link da imagem)" oninput="onCardImageUrlChange()">
+        <div class="upload-status" id="cardUploadStatus">⏳ Enviando imagem...</div>
+        <label for="cardHtml">Código HTML da Função</label>
+        <textarea id="cardHtml" placeholder="<!DOCTYPE html>&#10;<html>...&#10;Cole aqui o HTML completo da função"></textarea>
+        <div class="admin-actions">
+          <button class="btn-primary" id="saveCardBtn" onclick="saveCard()">➕ Adicionar Card</button>
+          <button class="btn-cancel-edit" id="cancelEditBtn" onclick="cancelEdit()" style="display:none;">✖ Cancelar Edição</button>
+        </div>
+      </div>
+
+      <!-- TAB: MANAGE -->
+      <div class="tab-content" id="tab-manage">
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:16px;">
+          Lista de todos os cards. Clique em ✏️ para editar ou 🗑️ para excluir.
+        </p>
+        <ul class="sort-list" id="manageList"></ul>
+      </div>
+
+      <!-- TAB: ORDER -->
+      <div class="tab-content" id="tab-order">
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:16px;">
+          Arraste os cards para reordenar. A ordem aqui é a ordem exibida na página.
+        </p>
+        <ul class="sort-list" id="sortList"></ul>
+        <div class="admin-actions"><button class="btn-primary" onclick="saveOrder()">💾 Salvar Ordem</button></div>
+      </div>
+
+      <!-- TAB: APPEARANCE -->
+      <div class="tab-content" id="tab-appearance">
+        <label for="setTitle">Título da Página</label>
+        <input type="text" id="setTitle" placeholder="Felippe's Lab">
+        <label for="setSubtitle">Subtítulo da Página (opcional)</label>
+        <input type="text" id="setSubtitle" placeholder="Ex: Suas ferramentas em um só lugar">
+        <label>Logo da Página</label>
+        <p class="hint" style="margin-bottom:10px; line-height:1.5;">
+          📐 Tamanho ideal: <strong>300x300px</strong> ou maior (formato quadrado)<br>
+          🖼️ Formatos aceitos: <strong>JPG, PNG, WebP</strong><br>
+          ⚠️ A imagem é automaticamente redimensionada para 300x300px e exibida em formato circular<br>
+          💡 Dica: use uma imagem quadrada para melhor resultado
+        </p>
+        <div class="file-upload-area">
+          <label class="file-upload-btn">📁 Enviar logo<input type="file" accept="image/*" onchange="handleLogoUpload(this)"></label>
+          <img class="upload-preview" id="logoPreview" style="display:none;">
+          <button class="upload-clear" id="logoClear" onclick="clearLogoPreview()" style="display:none;">✖</button>
+        </div>
+        <p class="url-or-label">Ou cole uma URL:</p>
+        <input type="url" id="setLogo" placeholder="https://... (link da imagem da logo)" oninput="onLogoUrlChange()">
+        <div class="upload-status" id="logoUploadStatus">⏳ Enviando imagem...</div>
+        <label for="setFont">Fonte do Site</label>
+        <select id="setFont">
+          <option value="'Segoe UI', Arial, sans-serif">Segoe UI (padrão)</option>
+          <option value="'Inter', sans-serif">Inter</option>
+          <option value="'Poppins', sans-serif">Poppins</option>
+          <option value="'Roboto', sans-serif">Roboto</option>
+          <option value="'Montserrat', sans-serif">Montserrat</option>
+          <option value="'Open Sans', sans-serif">Open Sans</option>
+          <option value="'Lato', sans-serif">Lato</option>
+          <option value="'Raleway', sans-serif">Raleway</option>
+          <option value="'Nunito', sans-serif">Nunito</option>
+          <option value="'Playfair Display', serif">Playfair Display (serif)</option>
+          <option value="'Merriweather', serif">Merriweather (serif)</option>
+          <option value="'Courier New', monospace">Courier New (mono)</option>
+        </select>
+        <label for="setAccent">Cor de Destaque</label>
+        <input type="text" id="setAccent" placeholder="#e94560" style="max-width:120px;">
+        <p class="hint">Use código hex (ex: #e94560, #3b82f6, #22c55e)</p>
+        <div class="admin-actions"><button class="btn-primary" id="saveAppearanceBtn" onclick="saveAppearance()">💾 Salvar Aparência</button></div>
+      </div>
+
+      <!-- TAB: ADS -->
+      <div class="tab-content" id="tab-ads">
+        <div class="ads-toggle-row">
+          <div class="ads-toggle-label">
+            Sistema de Anúncios
+            <small>Ative para exibir pop-ups aos visitantes</small>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="adsEnabledToggle" onchange="toggleAdsEnabled()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div id="adsContent" style="display:none;">
+          <div class="admin-actions" style="margin-top:0; margin-bottom:20px;">
+            <button class="btn-primary" id="createAdBtn" onclick="showAdForm()">➕ Criar Anúncio</button>
+          </div>
+
+          <!-- AD CREATE/EDIT FORM -->
+          <div class="ad-create-form" id="adForm" style="display:none;">
+            <h3 id="adFormTitle" style="color:var(--accent); margin-bottom:12px; font-size:1.1rem;">Novo Anúncio</h3>
+            <div class="edit-mode-banner" id="adEditBanner" style="display:none; margin-bottom:12px;">✏️ Editando anúncio existente.</div>
+            <label for="adTitle">Título do Anúncio</label>
+            <input type="text" id="adTitle" placeholder="Ex: Promoção de Verão">
+            <label for="adType">Tipo do Anúncio</label>
+            <select id="adType" onchange="onAdTypeChange()">
+              <option value="image">🖼️ Imagem</option>
+              <option value="link">🔗 Link (imagem clicável)</option>
+              <option value="html">💻 HTML personalizado</option>
+            </select>
+
+            <div class="form-section show" id="adTypeImage">
+              <label>Imagem do Anúncio</label>
+              <p class="hint" style="margin-bottom:10px; line-height:1.5;">
+                📐 Tamanho ideal: <strong>600x500px</strong><br>
+                📦 Máximo: <strong>~500KB</strong><br>
+                🖼️ Formatos: <strong>JPG, PNG, WebP</strong><br>
+                🔗 Imagem maior? Hospede em outro site e cole o link abaixo
+              </p>
+              <div class="file-upload-area">
+                <label class="file-upload-btn">📁 Enviar imagem<input type="file" accept="image/*" onchange="handleAdImageUpload(this)"></label>
+                <img class="upload-preview" id="adImgPreview" style="display:none;">
+                <button class="upload-clear" id="adImgClear" onclick="clearAdImage()" style="display:none;">✖</button>
+              </div>
+              <p class="url-or-label">Ou cole uma URL:</p>
+              <input type="url" id="adImageUrl" placeholder="https://... (link da imagem)" oninput="onAdImageUrlChange()">
+              <div class="upload-status" id="adUploadStatus">⏳ Enviando imagem...</div>
+            </div>
+
+            <div class="form-section" id="adTypeLink">
+              <label>Imagem do Link</label>
+              <p class="hint" style="margin-bottom:10px; line-height:1.5;">
+                📐 Tamanho ideal: <strong>600x500px</strong><br>
+                📦 Máximo: <strong>~500KB</strong><br>
+                🖼️ Formatos: <strong>JPG, PNG, WebP</strong><br>
+                🔗 Imagem maior? Hospede em outro site e cole o link abaixo
+              </p>
+              <div class="file-upload-area">
+                <label class="file-upload-btn">📁 Enviar imagem<input type="file" accept="image/*" onchange="handleAdImageUpload(this)"></label>
+                <img class="upload-preview" id="adLinkImgPreview" style="display:none;">
+                <button class="upload-clear" id="adLinkImgClear" onclick="clearAdLinkImage()" style="display:none;">✖</button>
+              </div>
+              <p class="url-or-label">Ou cole uma URL da imagem:</p>
+              <input type="url" id="adLinkImageUrl" placeholder="https://... (link da imagem)" oninput="onAdLinkImageUrlChange()">
+              <label for="adLinkUrl">URL de destino (para onde o link vai)</label>
+              <input type="url" id="adLinkUrl" placeholder="https://... (ex: https://meusite.com/promo)">
+            </div>
+
+            <div class="form-section" id="adTypeHtml">
+              <label for="adHtmlContent">Código HTML do Anúncio</label>
+              <textarea id="adHtmlContent" placeholder="<!DOCTYPE html>&#10;<html>...&#10;Cole aqui o HTML do anúncio" style="min-height:200px;"></textarea>
+            </div>
+
+            <div class="admin-actions">
+              <button class="btn-primary" id="saveAdBtn" onclick="saveAd()">💾 Salvar Anúncio</button>
+              <button class="btn-cancel-edit" id="cancelAdEditBtn" onclick="cancelAdEdit()" style="display:none;">✖ Cancelar</button>
+            </div>
+          </div>
+
+          <!-- ADS LIST -->
+          <div id="adsListContainer">
+            <ul class="sort-list" id="adsList"></ul>
+          </div>
+        </div>
+
+        <div id="adsDisabledMsg" style="text-align:center; padding:40px 20px; color:#567;">
+          <p style="font-size:1.1rem;">📢 O sistema de anúncios está desativado.</p>
+          <p style="margin-top:8px; font-size:0.9rem;">Ative o interruptor acima para gerenciar anúncios.</p>
+        </div>
+      </div>
+
+      <!-- TAB: BANNERS -->
+      <div class="tab-content" id="tab-banners">
+        <div class="ads-toggle-row">
+          <div class="ads-toggle-label">
+            Banner Fixo
+            <small>Exibe um banner discreto entre o subtítulo e os cards</small>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="bannersEnabledToggle" onchange="toggleBannersEnabled()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div id="bannersContent" style="display:none;">
+          <div class="admin-actions" style="margin-top:0; margin-bottom:20px;">
+            <button class="btn-primary" id="createBannerBtn" onclick="showBannerForm()">➕ Criar Banner</button>
+          <button class="banner-info-btn" style="position:relative; top:0; left:0; background:rgba(78,168,222,0.15); border:1px solid rgba(78,168,222,0.3); color:#4ea8de; width:24px; height:24px; font-size:0.8rem; margin-left:8px;" onclick="openBannerInfo()" title="Orientações para criar banners HTML">?</button>
+          </div>
+
+          <div class="ad-create-form" id="bannerForm" style="display:none;">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+              <h3 id="bannerFormTitle" style="color:var(--accent); margin-bottom:0; font-size:1.1rem;">Novo Banner</h3>
+              <button class="banner-info-btn" style="position:relative; top:0; left:0; background:rgba(78,168,222,0.2); border-color:rgba(78,168,222,0.4); color:#4ea8de; width:20px; height:20px; font-size:0.7rem;" onclick="openBannerInfo()" title="Orientações para criar banners HTML">?</button>
+            </div>
+            <div class="edit-mode-banner" id="bannerEditBanner" style="display:none; margin-bottom:12px;">✏️ Editando banner existente.</div>
+            
+            <p class="hint" style="margin-bottom:10px; line-height:1.5; background:#4ea8de11; border:1px solid #4ea8de33; border-radius:8px; padding:10px;">
+              💡 <strong>Recomendado:</strong> Prefira usar código HTML para mais flexibilidade (tamanho, animações, texto). Imagens são automaticamente redimensionadas e podem perder qualidade.
+            </p>
+
+            <label for="bannerTitle">Título do Banner (identificação interna)</label>
+            <input type="text" id="bannerTitle" placeholder="Ex: Banner promoção topo">
+            <label for="bannerType">Tipo do Banner</label>
+            <select id="bannerType" onchange="onBannerTypeChange()">
+              <option value="html">💻 HTML personalizado (recomendado)</option>
+              <option value="image">🖼️ Imagem (com link)</option>
+              <option value="video">🎬 Vídeo (YouTube, Vimeo ou MP4)</option>
+            </select>
+
+            <div class="form-section show" id="bannerTypeHtml">
+              <label for="bannerHtmlContent">Código HTML do Banner</label>
+              <textarea id="bannerHtmlContent" placeholder="<!DOCTYPE html>&#10;<html>...&#10;Cole aqui o HTML do banner" style="min-height:200px;"></textarea>
+              <p class="hint" style="line-height:1.5;">
+                💡 O banner é exibido num container de <strong>largura máxima 1200px</strong> e <strong>altura ~110px</strong>.<br>
+                📐 Em HTML o tamanho é <strong>flexível</strong> — use width:100% que ele se adapta.<br>
+                ⚠️ Evite conteúdo muito alto (max ~110px) para não empurrar os cards para baixo.
+              </p>
+            </div>
+
+            <div class="form-section" id="bannerTypeImage">
+              <label>Imagem do Banner</label>
+              <p class="hint" style="margin-bottom:10px; line-height:1.5;">
+                📐 Tamanho ideal: <strong>1200x90px</strong> (paisagem larga)<br>
+                📦 Máximo: <strong>~500KB</strong><br>
+                🖼️ Formatos: <strong>JPG, PNG, WebP</strong><br>
+                🔗 Imagem maior? Hospede em outro site e cole o link abaixo
+              </p>
+              <div class="file-upload-area">
+                <label class="file-upload-btn">📁 Enviar imagem<input type="file" accept="image/*" onchange="handleBannerImageUpload(this)"></label>
+                <img class="upload-preview" id="bannerImgPreview" style="display:none;">
+                <button class="upload-clear" id="bannerImgClear" onclick="clearBannerImage()" style="display:none;">✖</button>
+              </div>
+              <p class="url-or-label">Ou cole uma URL:</p>
+              <input type="url" id="bannerImageUrl" placeholder="https://... (link da imagem)" oninput="onBannerImageUrlChange()">
+              <div class="upload-status" id="bannerUploadStatus">⏳ Enviando imagem...</div>
+              <label for="bannerText">Texto do Banner (opcional)</label>
+              <input type="text" id="bannerText" placeholder="Ex: Aproveite 50% de desconto!">
+              <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+                <input type="checkbox" id="bannerPromo" style="width:auto; display:inline-block;"> Marcar como <span style="background:var(--accent); color:#fff; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; padding:3px 8px; border-radius:4px;">Promoção</span>
+              </label>
+              <label for="bannerLinkUrl">URL de destino (link ao clicar)</label>
+              <input type="url" id="bannerLinkUrl" placeholder="https://... (ex: https://meusite.com/promo)">
+            </div>
+
+            <div class="form-section" id="bannerTypeVideo">
+              <label for="bannerVideoUrl">URL do Vídeo</label>
+              <input type="url" id="bannerVideoUrl" placeholder="https://youtube.com/watch?v=... ou https://...mp4" oninput="onBannerVideoUrlChange()">
+              <p class="hint" style="margin-bottom:10px; line-height:1.5;">
+                🎬 <strong>YouTube:</strong> cole o link normal (ex: https://youtube.com/watch?v=XXXX)<br>
+                🎬 <strong>Vimeo:</strong> cole o link normal (ex: https://vimeo.com/XXXXXX)<br>
+                🎬 <strong>MP4/WebM:</strong> cole o link direto do arquivo<br>
+                📐 O vídeo é exibido na altura do banner (210px)
+              </p>
+              <div id="bannerVideoPreview" style="margin-top:10px;"></div>
+              <label for="bannerVideoText">Texto do Banner (opcional)</label>
+              <input type="text" id="bannerVideoText" placeholder="Ex: Confira nosso canal!">
+              <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+                <input type="checkbox" id="bannerVideoPromo" style="width:auto; display:inline-block;"> Marcar como <span style="background:var(--accent); color:#fff; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; padding:3px 8px; border-radius:4px;">Promoção</span>
+              </label>
+              <label for="bannerVideoLink">URL de destino (link ao clicar — opcional)</label>
+              <input type="url" id="bannerVideoLink" placeholder="https://... (ex: https://meusite.com)">
+            </div>
+
+            <div class="admin-actions">
+              <button class="btn-primary" id="saveBannerBtn" onclick="saveBanner()">💾 Salvar Banner</button>
+              <button class="btn-cancel-edit" id="cancelBannerEditBtn" onclick="cancelBannerEdit()" style="display:none;">✖ Cancelar</button>
+            </div>
+          </div>
+
+          <div id="bannersListContainer">
+            <ul class="sort-list" id="bannersList"></ul>
+          </div>
+        </div>
+
+        <div id="bannersDisabledMsg" style="text-align:center; padding:40px 20px; color:#567;">
+          <p style="font-size:1.1rem;">📢 O sistema de banners está desativado.</p>
+          <p style="margin-top:8px; font-size:0.9rem;">Ative o interruptor acima para gerenciar banners.</p>
+        </div>
+      </div>
+
+      <!-- TAB: SECURITY -->
+      <div class="tab-content" id="tab-security">
+        <label for="oldPw">Senha Atual</label>
+        <input type="password" id="oldPw" placeholder="Senha atual">
+        <label for="newPw">Nova Senha</label>
+        <input type="password" id="newPw" placeholder="Nova senha">
+        <label for="confirmPw">Confirmar Nova Senha</label>
+        <input type="password" id="confirmPw" placeholder="Confirme a nova senha">
+        <div class="admin-actions"><button class="btn-primary" onclick="changePassword()">🔑 Alterar Senha</button></div>
+      </div>
+
+      <div class="admin-actions" style="margin-top:32px; border-top:1px solid var(--border); padding-top:20px;">
+        <button class="btn-secondary" onclick="closeAdminPanel()">Fechar Painel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD RUNNER -->
+  <div class="runner-overlay" id="runnerOverlay">
+    <div class="runner-header">
+      <h2 id="runnerTitle">Card</h2>
+      <button class="runner-close" onclick="closeRunner()">✖ Fechar</button>
+    </div>
+    <iframe class="runner-iframe" id="runnerFrame" sandbox="allow-scripts allow-same-origin allow-downloads allow-forms"></iframe>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const API = "https://lyra-7e7f644e.base44.app/functions/";
+
+  let CARDS = [];
+  let SETTINGS = {};
+  let ADS = [];
+  let tempCardImage = null;
+  let tempLogoImage = null;
+  let tempAdImage = null;
+  let editingCardId = null;
+  let editingAdId = null;
+  let BANNERS = [];
+  let tempBannerImage = null;
+  let editingBannerId = null;
+
+  // ===== API HELPERS =====
+  async function apiGet() {
+    const res = await fetch(API + "felippesGetAll");
+    return res.json();
+  }
+  async function apiSaveCard(data) {
+    const res = await fetch(API + "felippesSaveCard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    return res.json();
+  }
+  async function apiDeleteCard(id) {
+    const res = await fetch(API + "felippesDeleteCard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    return res.json();
+  }
+  async function apiUpdateOrder(orderedIds) {
+    const res = await fetch(API + "felippesUpdateOrder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderedIds }) });
+    return res.json();
+  }
+  async function apiSaveSettings(data) {
+    const res = await fetch(API + "felippesSaveSettings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    return res.json();
+  }
+  async function apiSaveAd(data) {
+    const res = await fetch(API + "felippesSaveAd", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    return res.json();
+  }
+  async function apiDeleteAd(id) {
+    const res = await fetch(API + "felippesDeleteAd", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    return res.json();
+  }
+  async function apiSaveBanner(data) {
+    const res = await fetch(API + "felippesSaveBanner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    return res.json();
+  }
+  async function apiDeleteBanner(id) {
+    const res = await fetch(API + "felippesDeleteBanner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    return res.json();
+  }
+
+  // ===== IMAGE UPLOAD (multipart/form-data) =====
+  async function uploadImage(blob, type) {
+    const formData = new FormData();
+    formData.append("file", blob, "image.jpg");
+    formData.append("type", type);
+    const res = await fetch(API + "felippesUploadImage", { method: "POST", body: formData });
+    return res.json();
+  }
+
+  // ===== IMAGE COMPRESSION =====
+  function compressImage(file, maxW, maxH, quality) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        const ratio = Math.min(maxW / w, maxH / h, 1);
+        w = Math.round(w * ratio); h = Math.round(h * ratio);
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => { URL.revokeObjectURL(img.src); resolve(blob); }, "image/jpeg", quality || 0.85);
+      };
+      img.onerror = (e) => { URL.revokeObjectURL(img.src); reject(e); };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  // ===== TOAST =====
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2500);
+  }
+
+  // ===== SEARCH =====
+  function toggleSearch() {
+    const overlay = document.getElementById("searchOverlay");
+    const input = document.getElementById("searchInput");
+    if (overlay.classList.contains("active")) { overlay.classList.remove("active"); input.value = ""; filterCards(); }
+    else { overlay.classList.add("active"); input.focus(); }
+  }
+  function filterCards() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    document.querySelectorAll("#cardsGrid .card").forEach(card => {
+      const title = (card.querySelector("h3")?.textContent || "").toLowerCase();
+      const desc = (card.querySelector("p")?.textContent || "").toLowerCase();
+      card.classList.toggle("hidden", q && !title.includes(q) && !desc.includes(q));
+    });
+  }
+
+  // ===== TABS =====
+  function switchTab(ev, tab) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    ev.target.classList.add("active");
+    document.getElementById("tab-" + tab).classList.add("active");
+    if (tab === "order") renderSortList();
+    if (tab === "manage") renderManageList();
+    if (tab === "ads") renderAdsList();
+    if (tab === "banners") renderBannersList();
+  }
+
+  // ===== CARD IMAGE =====
+  async function handleCardImageUpload(input) {
+    const file = input.files[0]; if (!file) return;
+    const status = document.getElementById("cardUploadStatus");
+    try {
+      status.textContent = "⏳ Processando imagem..."; status.classList.add("show");
+      const blob = await compressImage(file, 500, 400, 0.85);
+      const result = await uploadImage(blob, "card");
+      if (result.error) { toast("❌ Erro ao enviar imagem: " + result.error); status.classList.remove("show"); return; }
+      tempCardImage = result.url;
+      const p = document.getElementById("cardImgPreview"); p.src = result.url; p.style.display = "block";
+      document.getElementById("cardImgClear").style.display = "inline";
+      document.getElementById("cardImage").value = "";
+      status.classList.remove("show");
+      toast("✅ Imagem enviada!");
+    } catch (e) { toast("❌ Erro ao processar imagem"); status.classList.remove("show"); }
+  }
+  function clearCardImage() {
+    tempCardImage = null;
+    document.getElementById("cardImgPreview").style.display = "none";
+    document.getElementById("cardImgClear").style.display = "none";
+    document.getElementById("cardImage").value = "";
+  }
+  function onCardImageUrlChange() {
+    const url = document.getElementById("cardImage").value.trim(); tempCardImage = url || null;
+    const p = document.getElementById("cardImgPreview");
+    if (url) { p.src = url; p.style.display = "block"; document.getElementById("cardImgClear").style.display = "inline"; }
+    else { p.style.display = "none"; document.getElementById("cardImgClear").style.display = "none"; }
+  }
+
+  // ===== LOGO =====
+  async function handleLogoUpload(input) {
+    const file = input.files[0]; if (!file) return;
+    const status = document.getElementById("logoUploadStatus");
+    const btn = document.getElementById("saveAppearanceBtn");
+    try {
+      status.textContent = "⏳ Enviando logo..."; status.classList.add("show"); btn.disabled = true;
+      const blob = await compressImage(file, 300, 300, 0.85);
+      const result = await uploadImage(blob, "logo");
+      if (result.error) { toast("❌ Erro ao enviar logo: " + result.error); status.classList.remove("show"); btn.disabled = false; return; }
+      tempLogoImage = result.url;
+      const p = document.getElementById("logoPreview"); p.src = result.url; p.style.display = "block";
+      document.getElementById("logoClear").style.display = "inline";
+      document.getElementById("setLogo").value = "";
+      status.classList.remove("show"); btn.disabled = false;
+      toast("✅ Logo enviada! Clique em Salvar Aparência.");
+    } catch (e) { toast("❌ Erro ao processar logo"); status.classList.remove("show"); btn.disabled = false; }
+  }
+  function clearLogoPreview() {
+    tempLogoImage = null;
+    document.getElementById("logoPreview").style.display = "none";
+    document.getElementById("logoClear").style.display = "none";
+    document.getElementById("setLogo").value = "";
+  }
+  function onLogoUrlChange() {
+    const url = document.getElementById("setLogo").value.trim(); tempLogoImage = url || null;
+    const p = document.getElementById("logoPreview");
+    if (url) { p.src = url; p.style.display = "block"; document.getElementById("logoClear").style.display = "inline"; }
+    else { p.style.display = "none"; document.getElementById("logoClear").style.display = "none"; }
+  }
+
+  // ===== SETTINGS =====
+  function applySettings() {
+    const s = SETTINGS; const root = document.documentElement;
+    if (s.title) { document.getElementById("pageTitle").textContent = s.title; document.title = s.title; }
+    const subEl = document.getElementById("pageSubtitle");
+    if (s.subtitle) { subEl.textContent = s.subtitle; subEl.classList.add("show"); } else { subEl.classList.remove("show"); }
+    const logoEl = document.getElementById("pageLogo");
+    if (s.logo) { logoEl.src = s.logo; logoEl.style.display = "block"; } else { logoEl.style.display = "none"; }
+    if (s.font) root.style.setProperty("--font-family", s.font);
+    if (s.accent) root.style.setProperty("--accent", s.accent);
+  }
+  function loadSettingsIntoForm() {
+    const s = SETTINGS;
+    document.getElementById("setTitle").value = s.title || "";
+    document.getElementById("setSubtitle").value = s.subtitle || "";
+    document.getElementById("setLogo").value = (s.logo && !s.logo.startsWith("data:")) ? s.logo : "";
+    if (s.logo) { document.getElementById("logoPreview").src = s.logo; document.getElementById("logoPreview").style.display = "block"; document.getElementById("logoClear").style.display = "inline"; }
+    document.getElementById("setFont").value = s.font || "'Segoe UI', Arial, sans-serif";
+    document.getElementById("setAccent").value = s.accent || "#e94560";
+    tempLogoImage = s.logo || null;
+    document.getElementById("adsEnabledToggle").checked = !!s.ads_enabled;
+    document.getElementById("bannersEnabledToggle").checked = !!s.banners_enabled;
+    updateAdsUI();
+    updateBannersUI();
+  }
+
+  async function saveAppearance() {
+    const s = {
+      title: document.getElementById("setTitle").value.trim(),
+      subtitle: document.getElementById("setSubtitle").value.trim(),
+      font: document.getElementById("setFont").value,
+      accent: document.getElementById("setAccent").value.trim()
+    };
+    const logoVal = tempLogoImage || document.getElementById("setLogo").value.trim() || "";
+    if (logoVal && !logoVal.startsWith("data:")) { s.logo = logoVal; }
+    else if (!logoVal) { s.logo = ""; }
+    if (s.accent && !/^#[0-9A-Fa-f]{3,6}$/.test(s.accent)) { toast("❌ Cor inválida!"); return; }
+    const result = await apiSaveSettings(s);
+    if (result.error) { toast("❌ Erro ao salvar: " + result.error); return; }
+    SETTINGS = { ...SETTINGS, ...s };
+    if (tempLogoImage && !s.logo) SETTINGS.logo = tempLogoImage;
+    applySettings();
+    toast("✅ Aparência salva!");
+  }
+
+  async function changePassword() {
+    const o = document.getElementById("oldPw").value, n = document.getElementById("newPw").value, c = document.getElementById("confirmPw").value;
+    const currentPw = atob(SETTINGS.password || "");
+    if (o !== currentPw) { toast("❌ Senha atual incorreta!"); return; }
+    if (!n) { toast("❌ Nova senha não pode ser vazia!"); return; }
+    if (n !== c) { toast("❌ As senhas não coincidem!"); return; }
+    const result = await apiSaveSettings({ password: btoa(n) });
+    if (result.error) { toast("❌ Erro ao salvar senha: " + result.error); return; }
+    SETTINGS.password = btoa(n);
+    document.getElementById("oldPw").value = ""; document.getElementById("newPw").value = ""; document.getElementById("confirmPw").value = "";
+    toast("✅ Senha alterada!");
+  }
+
+  // ===== ADS MANAGEMENT =====
+  function updateAdsUI() {
+    const enabled = !!SETTINGS.ads_enabled;
+    document.getElementById("adsContent").style.display = enabled ? "block" : "none";
+    document.getElementById("adsDisabledMsg").style.display = enabled ? "none" : "block";
+    document.getElementById("createAdBtn").style.display = enabled ? "inline-flex" : "none";
+    if (enabled) renderAdsList();
+  }
+
+  async function toggleAdsEnabled() {
+    const enabled = document.getElementById("adsEnabledToggle").checked;
+    const result = await apiSaveSettings({ ads_enabled: enabled });
+    if (result.error) { toast("❌ Erro ao alterar anúncios: " + result.error); return; }
+    SETTINGS.ads_enabled = enabled;
+    updateAdsUI();
+    toast(enabled ? "✅ Anúncios ativados!" : "🚫 Anúncios desativados!");
+  }
+
+  function showAdForm() {
+    document.getElementById("adForm").style.display = "block";
+    document.getElementById("adFormTitle").textContent = "Novo Anúncio";
+    document.getElementById("adEditBanner").classList.remove("show");
+    document.getElementById("saveAdBtn").textContent = "💾 Salvar Anúncio";
+    document.getElementById("cancelAdEditBtn").style.display = "none";
+    // Reset form
+    document.getElementById("adTitle").value = "";
+    document.getElementById("adType").value = "image";
+    onAdTypeChange();
+    tempAdImage = null;
+    clearAdImage();
+    clearAdLinkImage();
+    document.getElementById("adLinkUrl").value = "";
+    document.getElementById("adHtmlContent").value = "";
+    editingAdId = null;
+    // Scroll to form
+    document.getElementById("adForm").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function onAdTypeChange() {
+    const type = document.getElementById("adType").value;
+    document.querySelectorAll(".ad-create-form .form-section").forEach(s => s.classList.remove("show"));
+    document.getElementById("adType" + type.charAt(0).toUpperCase() + type.slice(1)).classList.add("show");
+  }
+
+  async function handleAdImageUpload(input) {
+    const file = input.files[0]; if (!file) return;
+    const status = document.getElementById("adUploadStatus");
+    try {
+      status.textContent = "⏳ Enviando imagem..."; status.classList.add("show");
+      const blob = await compressImage(file, 600, 500, 0.85);
+      const result = await uploadImage(blob, "ad");
+      if (result.error) { toast("❌ Erro ao enviar: " + result.error); status.classList.remove("show"); return; }
+      tempAdImage = result.url;
+      // Update both preview spots (image type and link type)
+      const p1 = document.getElementById("adImgPreview");
+      p1.src = result.url; p1.style.display = "block";
+      document.getElementById("adImgClear").style.display = "inline";
+      const p2 = document.getElementById("adLinkImgPreview");
+      p2.src = result.url; p2.style.display = "block";
+      document.getElementById("adLinkImgClear").style.display = "inline";
+      status.classList.remove("show");
+      toast("✅ Imagem enviada!");
+    } catch (e) { toast("❌ Erro ao processar imagem"); status.classList.remove("show"); }
+  }
+  function clearAdImage() {
+    tempAdImage = null;
+    document.getElementById("adImgPreview").style.display = "none";
+    document.getElementById("adImgClear").style.display = "none";
+    document.getElementById("adImageUrl").value = "";
+  }
+  function onAdImageUrlChange() {
+    const url = document.getElementById("adImageUrl").value.trim();
+    tempAdImage = url || null;
+    const p = document.getElementById("adImgPreview");
+    if (url) { p.src = url; p.style.display = "block"; document.getElementById("adImgClear").style.display = "inline"; }
+    else { p.style.display = "none"; document.getElementById("adImgClear").style.display = "none"; }
+  }
+  function clearAdLinkImage() {
+    document.getElementById("adLinkImgPreview").style.display = "none";
+    document.getElementById("adLinkImgClear").style.display = "none";
+    document.getElementById("adLinkImageUrl").value = "";
+  }
+  function onAdLinkImageUrlChange() {
+    const url = document.getElementById("adLinkImageUrl").value.trim();
+    tempAdImage = url || null;
+    const p = document.getElementById("adLinkImgPreview");
+    if (url) { p.src = url; p.style.display = "block"; document.getElementById("adLinkImgClear").style.display = "inline"; }
+    else { p.style.display = "none"; document.getElementById("adLinkImgClear").style.display = "none"; }
+  }
+
+  async function saveAd() {
+    const title = document.getElementById("adTitle").value.trim();
+    const type = document.getElementById("adType").value;
+    if (!title) { toast("❌ Título é obrigatório!"); return; }
+
+    let content = "", link_url = "";
+
+    if (type === "image") {
+      content = tempAdImage || document.getElementById("adImageUrl").value.trim() || "";
+      if (!content) { toast("❌ Adicione uma imagem!"); return; }
+    } else if (type === "link") {
+      content = tempAdImage || document.getElementById("adLinkImageUrl").value.trim() || "";
+      link_url = document.getElementById("adLinkUrl").value.trim();
+      if (!content) { toast("❌ Adicione uma imagem para o link!"); return; }
+      if (!link_url) { toast("❌ Adicione a URL de destino!"); return; }
+    } else if (type === "html") {
+      content = document.getElementById("adHtmlContent").value.trim();
+      if (!content) { toast("❌ Adicione o código HTML!"); return; }
+    }
+
+    if (editingAdId) {
+      const result = await apiSaveAd({ id: editingAdId, title, type, content, link_url });
+      if (result.error) { toast("❌ Erro ao salvar: " + result.error); return; }
+      const idx = ADS.findIndex(a => a.id === editingAdId);
+      if (idx >= 0) ADS[idx] = { ...ADS[idx], title, type, content, link_url };
+      cancelAdEdit();
+      renderAdsList();
+      toast("✅ Anúncio atualizado!");
+    } else {
+      const result = await apiSaveAd({ title, type, content, link_url, active: true });
+      if (result.error) { toast("❌ Erro ao criar: " + result.error); return; }
+      ADS.push({ id: result.id, title, type, content, link_url, active: true, sort_order: ADS.length });
+      cancelAdEdit();
+      renderAdsList();
+      toast("✅ Anúncio criado!");
+    }
+  }
+
+  function editAd(index) {
+    const ad = ADS[index]; if (!ad) return;
+    editingAdId = ad.id;
+    showAdForm();
+    document.getElementById("adFormTitle").textContent = "Editar Anúncio";
+    document.getElementById("adEditBanner").classList.add("show");
+    document.getElementById("saveAdBtn").textContent = "💾 Salvar Alterações";
+    document.getElementById("cancelAdEditBtn").style.display = "inline";
+    document.getElementById("adTitle").value = ad.title || "";
+    document.getElementById("adType").value = ad.type || "image";
+    onAdTypeChange();
+
+    if (ad.type === "image") {
+      tempAdImage = ad.content || null;
+      document.getElementById("adImageUrl").value = (ad.content && !ad.content.startsWith("data:")) ? ad.content : "";
+      if (ad.content) { const p = document.getElementById("adImgPreview"); p.src = ad.content; p.style.display = "block"; document.getElementById("adImgClear").style.display = "inline"; }
+    } else if (ad.type === "link") {
+      tempAdImage = ad.content || null;
+      document.getElementById("adLinkImageUrl").value = (ad.content && !ad.content.startsWith("data:")) ? ad.content : "";
+      document.getElementById("adLinkUrl").value = ad.link_url || "";
+      if (ad.content) { const p = document.getElementById("adLinkImgPreview"); p.src = ad.content; p.style.display = "block"; document.getElementById("adLinkImgClear").style.display = "inline"; }
+    } else if (ad.type === "html") {
+      document.getElementById("adHtmlContent").value = ad.content || "";
+    }
+  }
+
+  function cancelAdEdit() {
+    editingAdId = null;
+    document.getElementById("adForm").style.display = "none";
+    document.getElementById("adEditBanner").classList.remove("show");
+  }
+
+  async function toggleAdActive(index) {
+    const ad = ADS[index]; if (!ad) return;
+    const newActive = !ad.active;
+    const result = await apiSaveAd({ id: ad.id, active: newActive });
+    if (result.error) { toast("❌ Erro ao alterar: " + result.error); return; }
+    ADS[index].active = newActive;
+    renderAdsList();
+    toast(newActive ? "✅ Anúncio ativado!" : "🚫 Anúncio desativado!");
+  }
+
+  async function deleteAd(index) {
+    if (!confirm("Excluir este anúncio?")) return;
+    const ad = ADS[index];
+    const result = await apiDeleteAd(ad.id);
+    if (result.error) { toast("❌ Erro ao excluir: " + result.error); return; }
+    ADS.splice(index, 1);
+    renderAdsList();
+    toast("🗑️ Anúncio excluído.");
+  }
+
+  function renderAdsList() {
+    const list = document.getElementById("adsList");
+    if (ADS.length === 0) {
+      list.innerHTML = '<div class="sort-empty">Nenhum anúncio criado ainda. Clique em "Criar Anúncio".</div>';
+      return;
+    }
+    list.innerHTML = ADS.map((ad, i) => {
+      const thumb = ad.type === "html" ? "💻" : (ad.content ? `<img src="${ad.content}" alt="" style="width:50px;height:50px;border-radius:8px;object-fit:cover;" onerror="this.style.display='none';this.parentElement.textContent='🖼️'">` : "🖼️");
+      return `
+        <li class="ad-list-item">
+          <div class="ad-thumb">${thumb}</div>
+          <div class="ad-info">
+            <h4>${ad.title}</h4>
+            <p><span class="ad-type-badge ${ad.type}">${ad.type}</span></p>
+          </div>
+          <div class="sort-item-btns">
+            <button class="edit-btn" onclick="toggleAdActive(${i})" title="${ad.active ? 'Desativar' : 'Ativar'}">${ad.active ? '🟢' : '⚪'}</button>
+            <button class="edit-btn" onclick="editAd(${i})" title="Editar">✏️</button>
+            <button class="del-btn" onclick="deleteAd(${i})" title="Excluir">🗑️</button>
+          </div>
+        </li>
+      `;
+    }).join("");
+  }
+
+  // ===== AD POPUP (visitor side) =====
+  function showRandomAdPopup() {
+    if (!SETTINGS.ads_enabled) return;
+    const activeAds = ADS.filter(a => a.active);
+    if (activeAds.length === 0) return;
+    if (sessionStorage.getItem("adPopupShown")) return;
+
+    const ad = activeAds[Math.floor(Math.random() * activeAds.length)];
+    const content = document.getElementById("adPopupContent");
+    const container = document.getElementById("adPopupContainer");
+
+    if (ad.type === "image") {
+      content.innerHTML = `<img src="${ad.content}" alt="${ad.title}">`;
+    } else if (ad.type === "link") {
+      content.innerHTML = `<a href="${ad.link_url}" target="_blank" class="ad-popup-link"><img src="${ad.content}" alt="${ad.title}"></a>`;
+    } else if (ad.type === "html") {
+      content.innerHTML = `<div class="ad-popup-html" id="adPopupHtml"></div>`;
+      // Use iframe srcdoc for HTML ads to isolate styles
+      content.innerHTML = `<iframe srcdoc="${ad.content.replace(/"/g, '&quot;')}" style="width:400px;height:300px;border:none;border-radius:16px;background:#fff;" sandbox="allow-scripts"></iframe>`;
+    }
+
+    document.getElementById("adPopupOverlay").classList.add("active");
+    sessionStorage.setItem("adPopupShown", "1");
+
+    // Timer countdown
+    const timerEl = document.getElementById("adPopupTimer");
+    const closeBtn = document.getElementById("adPopupClose");
+    let secondsLeft = 5;
+    timerEl.textContent = `Aguarde ${secondsLeft}s...`;
+    timerEl.classList.remove("hide");
+
+    const timer = setInterval(() => {
+      secondsLeft--;
+      if (secondsLeft > 0) {
+        timerEl.textContent = `Aguarde ${secondsLeft}s...`;
+      } else {
+        clearInterval(timer);
+        timerEl.classList.add("hide");
+        closeBtn.classList.add("show");
+      }
+    }, 1000);
+  }
+
+  function closeAdPopup() {
+    document.getElementById("adPopupOverlay").classList.remove("active");
+    document.getElementById("adPopupClose").classList.remove("show");
+    document.getElementById("adPopupTimer").classList.add("hide");
+  }
+
+  // ===== RENDER CARDS =====
+  function renderCards() {
+    const grid = document.getElementById("cardsGrid");
+    if (CARDS.length === 0) { grid.innerHTML = '<div class="empty-state"><p>🔧 Nenhum card ainda. Clique no ⚙️ para adicionar ferramentas.</p></div>'; return; }
+    grid.innerHTML = CARDS.map((card, i) => `
+      <div class="card" onclick="runCard(${i})" draggable="true"
+           ondragstart="onCardDragStart(event,${i})" ondragover="onCardDragOver(event,${i})" ondrop="onCardDrop(event,${i})" ondragend="onCardDragEnd(event)" ondragleave="onCardDragLeave(event)">
+        <img src="${card.image || ''}" alt="${card.title}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 250 180%22><rect fill=%22%2316213e%22 width=%22250%22 height=%22180%22/><text x=%22125%22 y=%22100%22 fill=%22%23e94560%22 font-size=%2216%22 text-anchor=%22middle%22>Sem imagem</text></svg>'">
+        <div class="card-body"><h3>${card.title}</h3><p>${card.description || ""}</p></div>
+      </div>
+    `).join("");
+  }
+
+  // ===== MANAGE LIST =====
+  function renderManageList() {
+    const list = document.getElementById("manageList");
+    if (CARDS.length === 0) { list.innerHTML = '<div class="sort-empty">Nenhum card ainda.</div>'; return; }
+    list.innerHTML = CARDS.map((card, i) => `
+      <li class="sort-item" data-idx="${i}" style="cursor:default;">
+        <img src="${card.image || ''}" alt="" onerror="this.style.display='none'">
+        <div class="sort-info"><h4>${card.title}</h4><p>${card.description || ''}</p></div>
+        <div class="sort-item-btns">
+          <button class="edit-btn" onclick="editCard(${i})" title="Editar">✏️</button>
+          <button class="del-btn" onclick="deleteCardFromManage(event, ${i})" title="Excluir">🗑️</button>
+        </div>
+      </li>
+    `).join("");
+  }
+
+  // ===== DRAG GRID =====
+  let draggedCardIndex = null;
+  function onCardDragStart(e, i) { draggedCardIndex = i; e.target.classList.add("dragging"); }
+  function onCardDragOver(e, i) { e.preventDefault(); if (i !== draggedCardIndex) e.currentTarget.classList.add("drag-over"); }
+  function onCardDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+  async function onCardDrop(e, i) {
+    e.preventDefault(); e.currentTarget.classList.remove("drag-over");
+    if (draggedCardIndex === null || draggedCardIndex === i) return;
+    const dragged = CARDS[draggedCardIndex];
+    CARDS.splice(draggedCardIndex, 1); CARDS.splice(i, 0, dragged);
+    renderCards();
+    const _r = await apiUpdateOrder(CARDS.map(c => c.id));
+    if (_r.error) console.error("Erro ao salvar ordem:", _r.error);
+  }
+  function onCardDragEnd(e) {
+    e.target.classList.remove("dragging");
+    document.querySelectorAll("#cardsGrid .card").forEach(c => c.classList.remove("drag-over"));
+    draggedCardIndex = null;
+  }
+
+  // ===== SAVE / EDIT CARD =====
+  async function saveCard() {
+    const title = document.getElementById("cardTitle").value.trim();
+    const description = document.getElementById("cardDesc").value.trim();
+    const html = document.getElementById("cardHtml").value.trim();
+    const image = tempCardImage || document.getElementById("cardImage").value.trim() || "";
+    if (!title) { toast("❌ Título é obrigatório!"); return; }
+    if (editingCardId) {
+      const result = await apiSaveCard({ id: editingCardId, title, description, image, html });
+      if (result.error) { toast("❌ Erro ao salvar: " + result.error); return; }
+      const idx = CARDS.findIndex(c => c.id === editingCardId);
+      if (idx >= 0) CARDS[idx] = { ...CARDS[idx], title, description, image, html };
+      cancelEdit(); renderCards(); renderManageList();
+      toast("✅ Card atualizado!");
+    } else {
+      const result = await apiSaveCard({ title, description, image, html });
+      if (result.error) { toast("❌ Erro ao salvar: " + result.error); return; }
+      CARDS.push({ id: result.id, title, description, image, html, sort_order: CARDS.length });
+      clearCardForm(); renderCards(); renderManageList();
+      toast("✅ Card adicionado!");
+    }
+  }
+
+  function editCard(index) {
+    const card = CARDS[index]; if (!card) return;
+    editingCardId = card.id;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    document.querySelector('.tab-btn[onclick*="cards"]').classList.add("active");
+    document.getElementById("tab-cards").classList.add("active");
+    document.getElementById("cardTitle").value = card.title || "";
+    document.getElementById("cardDesc").value = card.description || "";
+    document.getElementById("cardImage").value = (card.image && !card.image.startsWith("data:")) ? card.image : "";
+    document.getElementById("cardHtml").value = card.html || "";
+    tempCardImage = card.image || null;
+    if (card.image) { const p = document.getElementById("cardImgPreview"); p.src = card.image; p.style.display = "block"; document.getElementById("cardImgClear").style.display = "inline"; }
+    document.getElementById("editBanner").classList.add("show");
+    document.getElementById("saveCardBtn").textContent = "💾 Salvar Alterações";
+    document.getElementById("cancelEditBtn").style.display = "inline";
+  }
+  function cancelEdit() {
+    editingCardId = null; clearCardForm();
+    document.getElementById("editBanner").classList.remove("show");
+    document.getElementById("saveCardBtn").textContent = "➕ Adicionar Card";
+    document.getElementById("cancelEditBtn").style.display = "none";
+  }
+  function clearCardForm() {
+    document.getElementById("cardTitle").value = "";
+    document.getElementById("cardDesc").value = "";
+    document.getElementById("cardImage").value = "";
+    document.getElementById("cardHtml").value = "";
+    clearCardImage();
+  }
+  async function deleteCardFromManage(e, index) {
+    e.stopPropagation();
+    if (!confirm("Excluir este card?")) return;
+    const card = CARDS[index];
+    const result = await apiDeleteCard(card.id);
+    if (result.error) { toast("❌ Erro ao excluir: " + result.error); return; }
+    CARDS.splice(index, 1); renderCards(); renderManageList();
+    toast("🗑️ Card excluído.");
+  }
+
+  // ===== RUN =====
+  function runCard(index) {
+    const card = CARDS[index]; if (!card) return;
+    document.getElementById("runnerTitle").textContent = card.title;
+    document.getElementById("runnerFrame").srcdoc = card.html;
+    document.getElementById("runnerOverlay").classList.add("active");
+  }
+  function closeRunner() {
+    document.getElementById("runnerOverlay").classList.remove("active");
+    document.getElementById("runnerFrame").srcdoc = "";
+  }
+
+  // ===== SORT (order tab) =====
+  function renderSortList() {
+    const list = document.getElementById("sortList");
+    if (CARDS.length === 0) { list.innerHTML = '<div class="sort-empty">Nenhum card para ordenar.</div>'; return; }
+    list.innerHTML = CARDS.map((card, i) => `
+      <li class="sort-item" draggable="true" ondragstart="onSortDragStart(event,${i})" ondragover="onSortDragOver(event,${i})" ondrop="onSortDrop(event,${i})" ondragend="onSortDragEnd(event)" ondragleave="onSortDragLeave(event)" data-idx="${i}">
+        <span class="sort-handle">⠿</span>
+        <img src="${card.image || ''}" alt="" onerror="this.style.display='none'">
+        <div class="sort-info"><h4>${card.title}</h4><p>${card.description || ''}</p></div>
+      </li>
+    `).join("");
+  }
+  let sortDragIdx = null;
+  function onSortDragStart(e, i) { sortDragIdx = i; e.target.classList.add("dragging"); }
+  function onSortDragOver(e, i) { e.preventDefault(); if (i !== sortDragIdx) e.currentTarget.classList.add("drag-over"); }
+  function onSortDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+  function onSortDrop(e, i) {
+    e.preventDefault(); e.currentTarget.classList.remove("drag-over");
+    if (sortDragIdx === null || sortDragIdx === i) return;
+    const items = Array.from(document.querySelectorAll("#sortList .sort-item"));
+    const draggedItem = items[sortDragIdx]; const targetItem = items[i];
+    const parent = draggedItem.parentNode;
+    if (sortDragIdx < i) parent.insertBefore(draggedItem, targetItem.nextSibling);
+    else parent.insertBefore(draggedItem, targetItem);
+  }
+  function onSortDragEnd(e) { e.target.classList.remove("dragging"); document.querySelectorAll("#sortList .sort-item").forEach(c => c.classList.remove("drag-over")); sortDragIdx = null; }
+  async function saveOrder() {
+    const items = Array.from(document.querySelectorAll("#sortList .sort-item"));
+    const newOrder = items.map(el => parseInt(el.dataset.idx));
+    CARDS = newOrder.map(i => CARDS[i]);
+    const result = await apiUpdateOrder(CARDS.map(c => c.id));
+    if (result.error) { toast("❌ Erro ao salvar ordem: " + result.error); return; }
+    renderCards(); renderManageList();
+    toast("✅ Ordem salva!");
+  }
+
+  // ===== BANNER MANAGEMENT =====
+  function updateBannersUI() {
+    const enabled = !!SETTINGS.banners_enabled;
+    document.getElementById("bannersContent").style.display = enabled ? "block" : "none";
+    document.getElementById("bannersDisabledMsg").style.display = enabled ? "none" : "block";
+    document.getElementById("createBannerBtn").style.display = enabled ? "inline-flex" : "none";
+    if (enabled) renderBannersList();
+  }
+
+  async function toggleBannersEnabled() {
+    const enabled = document.getElementById("bannersEnabledToggle").checked;
+    const result = await apiSaveSettings({ banners_enabled: enabled });
+    if (result.error) { toast("❌ Erro ao alterar banners: " + result.error); return; }
+    SETTINGS.banners_enabled = enabled;
+    updateBannersUI();
+    showRandomBanner();
+    toast(enabled ? "✅ Banners ativados!" : "🚫 Banners desativados!");
+  }
+
+  function showBannerForm() {
+    document.getElementById("bannerForm").style.display = "block";
+    document.getElementById("bannerFormTitle").textContent = "Novo Banner";
+    document.getElementById("bannerEditBanner").classList.remove("show");
+    document.getElementById("saveBannerBtn").textContent = "💾 Salvar Banner";
+    document.getElementById("cancelBannerEditBtn").style.display = "none";
+    document.getElementById("bannerTitle").value = "";
+    document.getElementById("bannerType").value = "html";
+    onBannerTypeChange();
+    tempBannerImage = null;
+    clearBannerImage();
+    document.getElementById("bannerLinkUrl").value = "";
+    document.getElementById("bannerText").value = "";
+    document.getElementById("bannerPromo").checked = false;
+    document.getElementById("bannerVideoUrl").value = "";
+    document.getElementById("bannerVideoText").value = "";
+    document.getElementById("bannerVideoPromo").checked = false;
+    document.getElementById("bannerVideoLink").value = "";
+    document.getElementById("bannerVideoPreview").innerHTML = "";
+    document.getElementById("bannerHtmlContent").value = "";
+    editingBannerId = null;
+    document.getElementById("bannerForm").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function onBannerTypeChange() {
+    const type = document.getElementById("bannerType").value;
+    document.querySelectorAll('#bannerForm .form-section').forEach(s => s.classList.remove("show"));
+    document.getElementById("bannerType" + type.charAt(0).toUpperCase() + type.slice(1)).classList.add("show");
+  }
+
+  async function handleBannerImageUpload(input) {
+    const file = input.files[0]; if (!file) return;
+    const status = document.getElementById("bannerUploadStatus");
+    try {
+      status.textContent = "⏳ Enviando imagem..."; status.classList.add("show");
+      const blob = await compressImage(file, 1200, 110, 0.85);
+      const result = await uploadImage(blob, "banner");
+      if (result.error) { toast("❌ Erro ao enviar: " + result.error); status.classList.remove("show"); return; }
+      tempBannerImage = result.url;
+      const p = document.getElementById("bannerImgPreview"); p.src = result.url; p.style.display = "block";
+      document.getElementById("bannerImgClear").style.display = "inline";
+      document.getElementById("bannerImageUrl").value = "";
+      status.classList.remove("show");
+      toast("✅ Imagem enviada!");
+    } catch (e) { toast("❌ Erro ao processar imagem"); status.classList.remove("show"); }
+  }
+
+  function clearBannerImage() {
+    tempBannerImage = null;
+    document.getElementById("bannerImgPreview").style.display = "none";
+    document.getElementById("bannerImgClear").style.display = "none";
+    document.getElementById("bannerImageUrl").value = "";
+  }
+
+  function onBannerImageUrlChange() {
+    const url = document.getElementById("bannerImageUrl").value.trim();
+    tempBannerImage = url || null;
+    const p = document.getElementById("bannerImgPreview");
+    if (url) { p.src = url; p.style.display = "block"; document.getElementById("bannerImgClear").style.display = "inline"; }
+    else { p.style.display = "none"; document.getElementById("bannerImgClear").style.display = "none"; }
+  }
+
+  async function saveBanner() {
+    const title = document.getElementById("bannerTitle").value.trim();
+    const type = document.getElementById("bannerType").value;
+    if (!title) { toast("❌ Título é obrigatório!"); return; }
+
+    let content = "", link_url = "";
+    if (type === "html") {
+      content = document.getElementById("bannerHtmlContent").value.trim();
+      if (!content) { toast("❌ Adicione o código HTML!"); return; }
+    } else if (type === "image") {
+      content = tempBannerImage || document.getElementById("bannerImageUrl").value.trim() || "";
+      if (!content) { toast("❌ Adicione uma imagem!"); return; }
+      link_url = document.getElementById("bannerLinkUrl").value.trim();
+      if (!link_url) { toast("❌ Adicione a URL de destino!"); return; }
+    }
+    let bannerText = "", bannerPromo = false, videoLinkUrl = "";
+    if (type === "image") {
+      bannerText = document.getElementById("bannerText").value.trim();
+      bannerPromo = document.getElementById("bannerPromo").checked;
+      videoLinkUrl = link_url;
+    } else if (type === "video") {
+      content = document.getElementById("bannerVideoUrl").value.trim();
+      if (!content) { toast("❌ Adicione a URL do vídeo!"); return; }
+      bannerText = document.getElementById("bannerVideoText").value.trim();
+      bannerPromo = document.getElementById("bannerVideoPromo").checked;
+      link_url = document.getElementById("bannerVideoLink").value.trim();
+    }
+
+    if (editingBannerId) {
+      const result = await apiSaveBanner({ id: editingBannerId, title, type, content, link_url, text: bannerText, promo: bannerPromo });
+      if (result.error) { toast("❌ Erro ao salvar: " + result.error); return; }
+      const idx = BANNERS.findIndex(b => b.id === editingBannerId);
+      if (idx >= 0) BANNERS[idx] = { ...BANNERS[idx], title, type, content, link_url, text: bannerText, promo: bannerPromo };
+      cancelBannerEdit(); renderBannersList(); showRandomBanner();
+      toast("✅ Banner atualizado!");
+    } else {
+      const result = await apiSaveBanner({ title, type, content, link_url, active: true, text: bannerText, promo: bannerPromo });
+      if (result.error) { toast("❌ Erro ao criar: " + result.error); return; }
+      BANNERS.push({ id: result.id, title, type, content, link_url, active: true, text: bannerText, promo: bannerPromo, clicks: 0, sort_order: BANNERS.length });
+      cancelBannerEdit(); renderBannersList(); showRandomBanner();
+      toast("✅ Banner criado!");
+    }
+  }
+
+  function editBanner(index) {
+    const b = BANNERS[index]; if (!b) return;
+    editingBannerId = b.id;
+    showBannerForm();
+    document.getElementById("bannerFormTitle").textContent = "Editar Banner";
+    document.getElementById("bannerEditBanner").classList.add("show");
+    document.getElementById("saveBannerBtn").textContent = "💾 Salvar Alterações";
+    document.getElementById("cancelBannerEditBtn").style.display = "inline";
+    document.getElementById("bannerTitle").value = b.title || "";
+    document.getElementById("bannerType").value = b.type || "html";
+    onBannerTypeChange();
+    if (b.type === "html") {
+      document.getElementById("bannerHtmlContent").value = b.content || "";
+    } else if (b.type === "image") {
+      tempBannerImage = b.content || null;
+      document.getElementById("bannerImageUrl").value = (b.content && !b.content.startsWith("data:")) ? b.content : "";
+      document.getElementById("bannerLinkUrl").value = b.link_url || "";
+      document.getElementById("bannerText").value = b.text || "";
+      document.getElementById("bannerPromo").checked = !!b.promo;
+      if (b.content) { const p = document.getElementById("bannerImgPreview"); p.src = b.content; p.style.display = "block"; document.getElementById("bannerImgClear").style.display = "inline"; }
+    } else if (b.type === "video") {
+      document.getElementById("bannerVideoUrl").value = b.content || "";
+      onBannerVideoUrlChange();
+      document.getElementById("bannerVideoText").value = b.text || "";
+      document.getElementById("bannerVideoPromo").checked = !!b.promo;
+      document.getElementById("bannerVideoLink").value = b.link_url || "";
+    }
+  }
+
+  function cancelBannerEdit() {
+    editingBannerId = null;
+    document.getElementById("bannerForm").style.display = "none";
+    document.getElementById("bannerEditBanner").classList.remove("show");
+  }
+
+  async function toggleBannerActive(index) {
+    const b = BANNERS[index]; if (!b) return;
+    const newActive = !b.active;
+    const result = await apiSaveBanner({ id: b.id, active: newActive });
+    if (result.error) { toast("❌ Erro ao alterar: " + result.error); return; }
+    BANNERS[index].active = newActive;
+    renderBannersList(); showRandomBanner();
+    toast(newActive ? "✅ Banner ativado!" : "🚫 Banner desativado!");
+  }
+
+  async function deleteBanner(index) {
+    if (!confirm("Excluir este banner?")) return;
+    const b = BANNERS[index];
+    const result = await apiDeleteBanner(b.id);
+    if (result.error) { toast("❌ Erro ao excluir: " + result.error); return; }
+    BANNERS.splice(index, 1);
+    renderBannersList(); showRandomBanner();
+    toast("🗑️ Banner excluído.");
+  }
+
+  function renderBannersList() {
+    const list = document.getElementById("bannersList");
+    if (BANNERS.length === 0) {
+      list.innerHTML = '<div class="sort-empty">Nenhum banner criado ainda. Clique em "Criar Banner".</div>';
+      return;
+    }
+    list.innerHTML = BANNERS.map((b, i) => {
+      const thumb = b.type === "html" ? "💻" : (b.content ? `<img src="${b.content}" alt="" style="width:50px;height:30px;border-radius:4px;object-fit:cover;" onerror="this.style.display='none';this.parentElement.textContent='🖼️'">` : "🖼️");
+      return `
+        <li class="ad-list-item">
+          <div class="ad-thumb" style="width:60px;height:35px;border-radius:6px;">${thumb}</div>
+          <div class="ad-info">
+            <h4>${b.title} ${b.promo ? '<span style="background:var(--accent);color:#fff;font-size:0.6rem;font-weight:700;padding:1px 5px;border-radius:3px;vertical-align:middle;">PROMO</span>' : ''}</h4>
+            <p><span class="ad-type-badge ${b.type === 'html' ? 'html' : 'image'}">${b.type}</span> <span class="banner-clicks">🖱️ ${b.clicks || 0} clicks</span></p>
+          </div>
+          <div class="sort-item-btns">
+            <button class="edit-btn" onclick="toggleBannerActive(${i})" title="${b.active ? 'Desativar' : 'Ativar'}">${b.active ? '🟢' : '⚪'}</button>
+            <button class="edit-btn" onclick="editBanner(${i})" title="Editar">✏️</button>
+            <button class="del-btn" onclick="deleteBanner(${i})" title="Excluir">🗑️</button>
+          </div>
+        </li>`;
+    }).join("");
+  }
+
+  // ===== BANNER VIDEO PREVIEW =====
+  function onBannerVideoUrlChange() {
+    const url = document.getElementById("bannerVideoUrl").value.trim();
+    const preview = document.getElementById("bannerVideoPreview");
+    if (!url) { preview.innerHTML = ""; return; }
+    const embed = getVideoEmbed(url);
+    if (embed) {
+      preview.innerHTML = `<div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">${embed}</div>`;
+    } else {
+      preview.innerHTML = `<p style="color:#e94560;font-size:0.85rem;">⚠️ URL não reconhecida. Use YouTube, Vimeo ou link direto .mp4</p>`;
+    }
+  }
+
+  function getVideoEmbed(url) {
+    // YouTube
+    const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);
+    if (ytMatch) {
+      return `<iframe width="100%" height="150" src="https://www.youtube.com/embed/${ytMatch[1]}" frameborder="0" allowfullscreen></iframe>`;
+    }
+    // Vimeo
+    const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+    if (vimeoMatch) {
+      return `<iframe width="100%" height="150" src="https://player.vimeo.com/video/${vimeoMatch[1]}" frameborder="0" allowfullscreen></iframe>`;
+    }
+    // Direct video
+    if (/\.(mp4|webm|ogg)(\?|$)/i.test(url)) {
+      return `<video width="100%" height="150" controls src="${url}"></video>`;
+    }
+    return null;
+  }
+
+  function getVideoEmbedForBanner(url) {
+    // Same as getVideoEmbed but with banner-appropriate sizing
+    const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);
+    if (ytMatch) return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}" frameborder="0" allowfullscreen></iframe>`;
+    const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+    if (vimeoMatch) return `<iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" frameborder="0" allowfullscreen></iframe>`;
+    if (/\.(mp4|webm|ogg)(\?|$)/i.test(url)) return `<video controls src="${url}" style="width:100%;max-height:210px;"></video>`;
+    return `<p style="color:#e94560;padding:10px;">⚠️ Vídeo não suportado</p>`;
+  }
+
+  // ===== BANNER INFO MODAL =====
+  function openBannerInfo() { document.getElementById("bannerInfoModal").classList.add("show"); }
+  function closeBannerInfo() { document.getElementById("bannerInfoModal").classList.remove("show"); }
+
+  // ===== BUILD BANNER IFRAME SRCDOC (with reset to avoid scrollbars) =====
+  function buildBannerSrcdoc(html) {
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; display: flex; align-items: center; justify-content: center; }
+    </style></head><body>${html}</body></html>`;
+  }
+
+  // ===== TRACK BANNER CLICK =====
+  async function trackBannerClick(bannerId) {
+    try { await fetch(API + "felippesTrackBannerClick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: bannerId }) }); } catch(e) {}
+  }
+
+  // ===== SHOW RANDOM BANNER (visitor side) =====
+  function showRandomBanner() {
+    const bannerEl = document.getElementById("siteBanner");
+    if (!SETTINGS.banners_enabled) { bannerEl.style.display = "none"; return; }
+    const activeBanners = BANNERS.filter(b => b.active);
+    if (activeBanners.length === 0) { bannerEl.style.display = "none"; return; }
+
+    const b = activeBanners[Math.floor(Math.random() * activeBanners.length)];
+    const contentEl = document.getElementById("siteBannerContent");
+
+    const promoBadge = b.promo ? '<span class="site-banner-promo">Promoção</span>' : '';
+    const textOverlay = b.text ? `<div class="site-banner-text">${b.text}</div>` : '';
+    if (b.type === "html") {
+      const cleanSrcdoc = buildBannerSrcdoc(b.content).replace(/"/g, '&quot;');
+      contentEl.innerHTML = `${promoBadge}<div class="banner-html-content"><iframe srcdoc="${cleanSrcdoc}" sandbox="allow-scripts allow-same-origin"></iframe></div>`;
+    } else if (b.type === "image") {
+      if (b.link_url) {
+        contentEl.innerHTML = `${promoBadge}<a href="${b.link_url}" target="_blank" onclick="trackBannerClick('${b.id}')">${textOverlay}<img src="${b.content}" alt="${b.title}"></a>`;
+      } else {
+        contentEl.innerHTML = `${promoBadge}${textOverlay}<img src="${b.content}" alt="${b.title}">`;
+      }
+    } else if (b.type === "video") {
+      const videoEmbed = getVideoEmbedForBanner(b.content);
+      const linkWrap = b.link_url ? `<a href="${b.link_url}" target="_blank" onclick="trackBannerClick('${b.id}')" style="display:block;width:100%;">` : '';
+      const linkClose = b.link_url ? '</a>' : '';
+      contentEl.innerHTML = `${promoBadge}${linkWrap}<div class="banner-video-wrap">${videoEmbed}</div>${linkClose}${textOverlay}`;
+    }
+    bannerEl.style.display = "block";
+  }
+
+  // ===== ADMIN GATE =====
+  function openPasswordModal() {
+    document.getElementById("pwOverlay").classList.add("active");
+    document.getElementById("adminPassword").value = "";
+    document.getElementById("pwError").classList.remove("show");
+    document.getElementById("adminPassword").focus();
+  }
+  function closePasswordModal() { document.getElementById("pwOverlay").classList.remove("active"); }
+  function checkPassword() {
+    const currentPw = atob(SETTINGS.password || btoa("felippe123"));
+    if (document.getElementById("adminPassword").value === currentPw) {
+      closePasswordModal();
+      document.getElementById("adminOverlay").classList.add("active");
+      loadSettingsIntoForm();
+    } else { document.getElementById("pwError").classList.add("show"); }
+  }
+  function closeAdminPanel() {
+    document.getElementById("adminOverlay").classList.remove("active");
+    cancelEdit(); cancelAdEdit(); cancelBannerEdit();
+  }
+
+  // ===== INIT =====
+  async function init() {
+    try {
+      const data = await apiGet();
+      console.log("[Felippe's Lab] Dados carregados:", { cards: data.cards?.length, ads: data.ads?.length, settingsKeys: Object.keys(data.settings || {}) });
+      CARDS = data.cards || [];
+      SETTINGS = data.settings || {};
+      ADS = data.ads || [];
+      BANNERS = data.banners || [];
+      applySettings();
+      renderCards();
+      showRandomBanner();
+      // Show ad popup after a short delay (let page render first)
+      setTimeout(showRandomAdPopup, 800);
+    } catch (err) {
+      console.error("[Felippe's Lab] Erro ao carregar:", err);
+      document.getElementById("cardsGrid").innerHTML = '<div class="empty-state"><p>❌ Erro ao carregar. Verifique sua conexão.</p></div>';
+    }
+  }
+  init();
+</script>
+  <!-- BANNER INFO MODAL -->
+  <div class="banner-info-modal" id="bannerInfoModal" onclick="if(event.target===this) closeBannerInfo()">
+    <div class="banner-info-modal-content">
+      <button class="banner-info-modal-close" onclick="closeBannerInfo()">✕</button>
+      <h3>📐 Orientações para Banner HTML</h3>
+      
+      <div class="info-section">
+        <h4>📏 Dimensões</h4>
+        <p>Largura: usar <code>width: 100%</code> (NUNCA largura fixa) — o container se adapta de 1200px (desktop) a ~320px (mobile)<br>
+        Altura: entre <strong>200px e 210px</strong> (ou <code>height: 100%</code>)</p>
+      </div>
+      
+      <div class="info-section">
+        <h4>🧱 Estrutura Técnica</h4>
+        <p>O HTML roda dentro de um <strong>iframe</strong> — CSS do site não interfere e vice-versa<br>
+        Todo CSS deve estar <strong>inline</strong> (<code>&lt;style&gt;</code> dentro do código)<br>
+        Imagens hospedadas externamente (URL completa)<br>
+        Fontes: usar do sistema ou importar via Google Fonts com <code>@import</code></p>
+      </div>
+      
+      <div class="info-section">
+        <h4>⚠️ Restrições</h4>
+        <p>Não usar <code>position: fixed/sticky</code><br>
+        Não usar <code>overflow: scroll/auto</code> (iframe corta > 210px)<br>
+        Não manipular o DOM pai (<code>document.body</code> etc — sandbox bloqueia)<br>
+        Scripts simples funcionam (animações CSS, transições, lógica interna)</p>
+      </div>
+      
+      <div class="info-section">
+        <h4>✅ Boas Práticas</h4>
+        <p>Usar <code>box-sizing: border-box</code> em tudo<br>
+        Usar <code>display: flex</code> no container principal<br>
+        Testar em 1200px (desktop) e 320px (mobile)<br>
+        Prefira formato <strong>horizontal</strong> (paisagem)</p>
+      </div>
+      
+      <div class="info-section">
+        <h4>📦 Template Base</h4>
+        <div class="info-template">&lt;style&gt;
+  .meu-banner {
+    width: 100%;
+    height: 210px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #003399;
+    border-radius: 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+&lt;/style&gt;
+
+&lt;div class="meu-banner"&gt;
+  &lt;!-- conteúdo aqui --&gt;
+&lt;/div&gt;</div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
